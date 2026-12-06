@@ -10,7 +10,7 @@ Plan for about 45 minutes. Do the steps in order. Each step says what you should
 
 > **Quick way (about 10 minutes):** do steps 1 to 3, then double-click **`C:\zk-bridge\setup.cmd`** and answer its questions. Click **Yes** when Windows asks for Administrator rights. It does steps 4 to 9 and the power settings of step 10 for you: it installs Node.js and NSSM, asks for the settings and writes `.env`, checks the K40, builds, installs the `ZKBridge` service and waits until it runs. After that, do the rest of step 10 (Wi-Fi signal, Windows Update hours, UPS, clock) and the final check in step 11.
 >
-> Later: `setup.cmd status`, `setup.cmd logs`, `setup.cmd restart`, `setup.cmd update` (run them in PowerShell from `C:\zk-bridge`). `setup.cmd help` lists them all.
+> Later: `.\setup.cmd status`, `.\setup.cmd logs`, `.\setup.cmd restart`, `.\setup.cmd update` (run them in PowerShell or Command Prompt from `C:\zk-bridge`; PowerShell needs the `.\` in front). `.\setup.cmd help` lists them all.
 
 ---
 
@@ -259,7 +259,7 @@ Get-Content C:\zk-bridge\logs\bridge.log | Select-String 'Status:' | Select-Obje
 
 **Check:** `Status` is **Running**, and the last line says **`Status: OK`**.
 
-> The service is set to **Automatic**: it starts with Windows, before anyone logs in. If it ever crashes, it restarts after 5 seconds. Its log is `C:\zk-bridge\logs\bridge.log` (a new file is started at 10 MB).
+> The service is set to **Automatic**: it starts with Windows, before anyone logs in. If it ever crashes, it restarts after 5 seconds. Its log is `C:\zk-bridge\logs\bridge.log` (when the service starts and the log is over 10 MB, the old log is renamed and a new one is started).
 
 ---
 

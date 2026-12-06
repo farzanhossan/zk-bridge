@@ -96,13 +96,16 @@ Invoke-Nssm set $ServiceName DisplayName 'ZK Bridge (ZKTeco K40 to CRM)'
 Invoke-Nssm set $ServiceName Description 'Reads attendance punches from the ZKTeco K40 on the LAN and sends them to the CRM over HTTPS.'
 Invoke-Nssm set $ServiceName Start SERVICE_AUTO_START
 
-# stdout + stderr into one log file, appended (4 = OPEN_ALWAYS), rotated at 10 MB while running.
+# stdout + stderr into one log file, appended (4 = OPEN_ALWAYS). When the service starts and the
+# log is over 10 MB, NSSM renames it and starts a new one. No rotation while running
+# (AppRotateOnline 0): with online rotation and stdout + stderr in one file, NSSM 2.24-101 hangs
+# in STOP_PENDING after the bridge has exited, so stop, restart and setup.cmd update never finish.
 Invoke-Nssm set $ServiceName AppStdout $LogFile
 Invoke-Nssm set $ServiceName AppStderr $LogFile
 Invoke-Nssm set $ServiceName AppStdoutCreationDisposition 4
 Invoke-Nssm set $ServiceName AppStderrCreationDisposition 4
 Invoke-Nssm set $ServiceName AppRotateFiles 1
-Invoke-Nssm set $ServiceName AppRotateOnline 1
+Invoke-Nssm set $ServiceName AppRotateOnline 0
 Invoke-Nssm set $ServiceName AppRotateBytes 10485760
 
 # Restart 5 s after any exit. On stop, send Ctrl+C (Node sees SIGINT) and give

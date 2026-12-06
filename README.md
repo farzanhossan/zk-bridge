@@ -32,7 +32,7 @@ It does everything in sections 2 and 6 below for you:
 
 Running it again is safe. It keeps your settings as defaults, rebuilds and restarts the service. `--yes` skips the questions and uses `.env` as it is.
 
-| `./setup.sh …` or `setup.cmd …` | What it does |
+| `./setup.sh …` or `.\setup.cmd …` | What it does |
 |---|---|
 | *(nothing)* | The full setup above |
 | `status` | Is the service running, plus the last `Status:` line |
@@ -129,7 +129,7 @@ On the device (menu names vary a little by firmware, usually under **Menu > Comm
    powershell -ExecutionPolicy Bypass -File .\scripts\install-service.ps1 -Nssm C:\tools\nssm\win64\nssm.exe
    ```
 
-   The service is called `ZKBridge`. It starts automatically at boot (no login needed), restarts 5 s after any crash, and logs to `logs\bridge.log` (rotated at 10 MB). Run the script again after an update to reinstall the service.
+   The service is called `ZKBridge`. It starts automatically at boot (no login needed), restarts 5 s after any crash, and logs to `logs\bridge.log` (rotated when the service starts and the log is over 10 MB). Run the script again after an update to reinstall the service.
 
    ```powershell
    nssm status ZKBridge

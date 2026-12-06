@@ -316,7 +316,7 @@ function Invoke-SettingsStep {
         $problems = @(Get-SettingProblems)
         if ($problems.Count -eq 0) { break }
         foreach ($p in $problems) { Warn $p }
-        if ($try -ge 3) { Fail 'The settings still have problems (above). Fix .env by hand, then run setup.cmd --yes' }
+        if ($try -ge 3) { Fail 'The settings still have problems (above). Fix .env by hand, then run .\setup.cmd --yes' }
         Warn "Some settings have problems (above). Let's go through them again."
         $advanced = $true
     }
@@ -380,13 +380,24 @@ function Get-Nssm {
     $zip = Join-Path $env:TEMP 'nssm-2.24-101-g897c7ad.zip'
     $tmp = Join-Path $env:TEMP ('nssm-' + [guid]::NewGuid().ToString('N'))
     try {
-        Invoke-WebRequest -UseBasicParsing -Uri $NssmUrl -OutFile $zip
-    } catch {
-        Fail "Could not download NSSM from $NssmUrl ($($_.Exception.Message)). Download it by hand (WINDOWS-SETUP.md step 9a) so that $NssmDir\nssm.exe exists, then run setup.cmd again."
-    }
-    try {
-        $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
-        if ($hash -ne $NssmSha256) { Fail "The downloaded NSSM doesn't match its checksum ($hash). Not using it." }
+        # nssm.cc often answers "503 Service Temporarily Unavailable" for a moment, so try a few times.
+        $tries = 4
+        $hash = $null
+        for ($try = 1; $try -le $tries; $try++) {
+            if ($try -gt 1) { Info "Trying again in 5 s ($try of $tries)"; Start-Sleep -Seconds 5 }
+            try {
+                Invoke-WebRequest -UseBasicParsing -Uri $NssmUrl -OutFile $zip
+            } catch {
+                Warn "Could not download NSSM: $($_.Exception.Message)"
+                continue
+            }
+            $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+            if ($hash -eq $NssmSha256) { break }
+            Warn "The downloaded NSSM doesn't match its checksum ($hash). Not using it."
+        }
+        if ($hash -ne $NssmSha256) {
+            Fail "Could not download NSSM from $NssmUrl. Download it by hand (WINDOWS-SETUP.md step 9a) so that $NssmDir\nssm.exe exists, then run setup.cmd again."
+        }
         Expand-Archive -LiteralPath $zip -DestinationPath $tmp -Force
         New-Item -ItemType Directory -Force -Path $NssmDir | Out-Null
         Copy-Item -LiteralPath (Join-Path $tmp $NssmZipPath) -Destination (Join-Path $NssmDir 'nssm.exe') -Force
@@ -522,17 +533,17 @@ function Show-Usage {
     Say 'zk-bridge setup: install the bridge and run it as a Windows service, in one command'
     Say ''
     Say 'Usage:'
-    Say '  setup.cmd               Interactive setup: Node.js, packages, settings, K40 check, service'
-    Say '  setup.cmd --yes         The same without questions (uses .env as it is)'
+    Say '  .\setup.cmd               Interactive setup: Node.js, packages, settings, K40 check, service'
+    Say '  .\setup.cmd --yes         The same without questions (uses .env as it is)'
     Say ''
-    Say '  setup.cmd status        Is the service running? Plus the last "Status:" line'
-    Say '  setup.cmd logs          Follow the log (Ctrl+C to stop watching; the bridge keeps running)'
-    Say '  setup.cmd start|stop|restart'
-    Say '  setup.cmd test          Device test (stats, users, logs, live punches)'
-    Say '  setup.cmd info          Show the current settings'
-    Say '  setup.cmd update        Rebuild after an update (git pull if this is a git folder) and restart'
-    Say '  setup.cmd uninstall     Remove the service (keeps .env, data\ and logs\)'
-    Say '  setup.cmd help          This help'
+    Say '  .\setup.cmd status        Is the service running? Plus the last "Status:" line'
+    Say '  .\setup.cmd logs          Follow the log (Ctrl+C to stop watching; the bridge keeps running)'
+    Say '  .\setup.cmd start|stop|restart'
+    Say '  .\setup.cmd test          Device test (stats, users, logs, live punches)'
+    Say '  .\setup.cmd info          Show the current settings'
+    Say '  .\setup.cmd update        Rebuild after an update (git pull if this is a git folder) and restart'
+    Say '  .\setup.cmd uninstall     Remove the service (keeps .env, data\ and logs\)'
+    Say '  .\setup.cmd help          This help'
     Say ''
     Say 'Mac / Linux / Raspberry Pi: use ./setup.sh (same commands).'
 }
@@ -547,8 +558,8 @@ function Show-Summary {
     Say ('  {0,-6} {1}' -f 'Log', $LogFile)
     Say ('  {0,-6} {1}' -f 'Queue', $script:Values['OUTBOX_PATH'])
     Say ''
-    Say '  The first "Status: OK" line appears about 1 minute after start: setup.cmd status'
-    Say '  Manage: setup.cmd status | logs | restart | stop | start | test | update | uninstall'
+    Say '  The first "Status: OK" line appears about 1 minute after start: .\setup.cmd status'
+    Say '  Manage: .\setup.cmd status | logs | restart | stop | start | test | update | uninstall'
 }
 
 function Invoke-Setup {
@@ -571,7 +582,7 @@ function Invoke-Setup {
     $mark = Get-LogMark
     Install-BridgeService
     if (-not (Wait-Ready $mark)) {
-        Fail 'Setup finished, but the bridge did not start properly (see above). Fix it, then: setup.cmd restart'
+        Fail 'Setup finished, but the bridge did not start properly (see above). Fix it, then: .\setup.cmd restart'
     }
     if (-not $script:AssumeYes) { Set-LaptopPower }
     Show-Summary
@@ -583,7 +594,7 @@ function Show-Status {
     $svc = Get-BridgeService
     if (-not $svc) { Say "The service isn't installed. Run setup.cmd"; return }
     if ($svc.Status -eq 'Running') { Ok "Service $ServiceName is running" }
-    else { Warn "Service $ServiceName is $($svc.Status) (setup.cmd start)" }
+    else { Warn "Service $ServiceName is $($svc.Status) (.\setup.cmd start)" }
     $line = Get-LastStatusLine
     if ($line) { Say "   Last status: $line" } else { Say '   No "Status:" line yet (it comes about 1 minute after start).' }
     Say "   Log: $LogFile"
@@ -652,7 +663,7 @@ foreach ($a in $ScriptArgs) {
         '^--elevated$' { $script:Elevated = $true; continue }
         '^(-h|--help|-help|help|/\?)$' { $Command = 'help'; continue }
         '^(setup|start|stop|restart|status|logs|test|info|update|uninstall)$' { $Command = $a.ToLowerInvariant(); continue }
-        default { Write-Host "Unknown command '$a'. Run: setup.cmd help" -ForegroundColor Red; exit 1 }
+        default { Write-Host "Unknown command '$a'. Run: .\setup.cmd help" -ForegroundColor Red; exit 1 }
     }
 }
 
@@ -671,7 +682,7 @@ try {
         'update' { Invoke-Update }
         'uninstall' { Uninstall-BridgeService }
         'start' { Start-BridgeService; Ok 'Service started' }
-        'stop' { Stop-BridgeService; Ok 'Service stopped (it starts again when Windows starts, or with setup.cmd start)' }
+        'stop' { Stop-BridgeService; Ok 'Service stopped (it starts again when Windows starts, or with .\setup.cmd start)' }
         'restart' {
             if (-not (Get-BridgeService)) { Fail "The service isn't installed yet. Run setup.cmd first." }
             Restart-Service -Name $ServiceName
